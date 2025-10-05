@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notes & Links App with Alarm</title>
+  <style>
+    /* Reset & Base */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #a18cd1, #fbc2eb);
+      color: #333;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      display: flex;
+      gap: 20px;
+      height: 90vh;
+    }
+
+    .section {
+      flex: 1;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      transition: transform 0.2s ease;
+    }
+
+    h2 {
+      font-size: 22px;
+      margin-bottom: 15px;
+      color: #6a11cb;
+      text-shadow: 0 1px 0 #fff;
+    }
+
+    .card {
+      background: #f0f4ff;
+      border: 1px solid #d0dfff;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: grab;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-link {
+      flex: 1;
+      font-weight: 600;
+      color: #0056d2;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-link:hover {
+      text-decoration: underline;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .actions button {
+      background: none;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      color: #888;
+      transition: color 0.3s, transform 0.2s;
+    }
+
+    .actions button:hover {
+      color: #e91e63;
+      transform: scale(1.2);
+    }
+
+    .actions button:first-child:hover {
+      color: #2196f3;
+    }
+
+    form {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input[type="text"],
+    textarea {
+      padding: 10px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: #6a11cb;
+      box-shadow: 0 0 8px rgba(106, 17, 203, 0.2);
+      outline: none;
+    }
+
+    button[type="submit"] {
+      padding: 10px;
+      font-weight: bold;
+      font-size: 15px;
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    button[type="submit"]:hover {
+      background: linear-gradient(to right, #2575fc, #6a11cb);
+      transform: translateY(-1px);
+    }
+
+    #linkSearch {
+      padding: 8px 10px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin-bottom: 15px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    #linkSearch:focus {
+      border-color: #6a11cb;
+      box-shadow: 0 0 8px rgba(106, 17, 203, 0.2);
+      outline: none;
+    }
+
+    /* Custom Scrollbar */
+    .section::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .section::-webkit-scrollbar-thumb {
+      background: #c6c6f7;
+      border-radius: 4px;
+    }
+
+    .section::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+        height: auto;
+      }
+    }
+
+    /* Alarm input styling */
+    #alarmTime {
+      padding: 10px;
+      font-size: 14px;
+      border: 2px solid #6a11cb;
+      border-radius: 8px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+    }
+
+    #alarmTime:hover {
+      border-color: #2575fc;
+      box-shadow: 0 0 8px rgba(37, 117, 252, 0.4);
+    }
+
+    #alarmTime:focus {
+      border-color: #2575fc;
+      box-shadow: 0 0 12px rgba(37, 117, 252, 0.6);
+      outline: none;
+    }
+
+    /* Toast notification styles */
+    #toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #6a11cb;
+      color: white;
+      padding: 12px 18px;
+      border-radius: 6px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: all 0.4s ease;
+      max-width: 320px;
+      gap: 10px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #stopAlarmBtn {
+      background: #e91e63;
+      border: none;
+      color: white;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+      padding: 5px 12px;
+      transition: background 0.3s;
+    }
+
+    #stopAlarmBtn:hover {
+      background: #c2185b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Links Section -->
+    <div class="section" id="linksSection">
+      <h2>🔗 Saved Links</h2>
+      <input type="text" id="linkSearch" placeholder="Search links..." />
+      <div id="linksContainer"></div>
+      <form id="linkForm">
+        <input type="text" id="linkTitle" placeholder="Link Title" required />
+        <input type="text" id="linkURL" placeholder="URL or Text" required />
+        <button type="submit" id="linkSubmitBtn">Save Link</button>
+      </form>
+    </div>
+
+    <!-- Notes Section -->
+    <div class="section" id="notesSection">
+      <h2>📝 Notes</h2>
+      <div id="notesContainer"></div>
+      <form id="noteForm">
+        <textarea id="noteContent" placeholder="Note Content" required></textarea>
+        <input type="datetime-local" id="alarmTime" />
+        <button type="submit" id="noteSubmitBtn">Save Note</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Alarm Audio -->
+  <audio id="alarmAudio" src="https://deadsounds.com/good-morning-alarm-sound" preload="auto"></audio>
+
+  <!-- Toast Notification -->
+  <div id="toast" style="display:none;">
+    <span id="toastMessage"></span>
+    <button id="stopAlarmBtn">Stop</button>
+  </div>
+
+  <script>
+    // State & DOM
+    let links = JSON.parse(localStorage.getItem('links')) || [];
+    let notes = JSON.parse(localStorage.getItem('notes')) || [];
+    const linksContainer = document.getElementById('linksContainer');
+    const notesContainer = document.getElementById('notesContainer');
+    const linkTitleInput = document.getElementById('linkTitle');
+    const linkURLInput = document.getElementById('linkURL');
+    const noteContentInput = document.getElementById('noteContent');
+    const alarmTimeInput = document.getElementById('alarmTime');
+    const linkSearchInput = document.getElementById('linkSearch');
+
+    let editingLinkIndex = null;
+    let editingNoteIndex = null;
+    let dragSrcIndex = null;
+
+    // Toast and Audio Elements
+    const toast = document.getElementById("toast");
+    const toastMessage = document.getElementById("toastMessage");
+    const stopAlarmBtn = document.getElementById("stopAlarmBtn");
+    const audio = document.getElementById("alarmAudio");
+    audio.loop = true; // loop alarm sound
+
+    stopAlarmBtn.addEventListener("click", () => {
+      audio.pause();
+      audio.currentTime = 0;
+      hideToast();
+    });
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function getFirstLine(text) {
+      return text.split('\n')[0];
+    }
+
+    function saveLinks() {
+      localStorage.setItem('links', JSON.stringify(links));
+    }
+
+    function saveNotes() {
+      localStorage.setItem('notes', JSON.stringify(notes));
+    }
+
+    function renderLinks() {
+      const term = linkSearchInput.value.trim().toLowerCase();
+      linksContainer.innerHTML = '';
+
+      links.forEach((link, i) => {
+        if (term && !link.title.toLowerCase().includes(term)) return;
+
+        let url = link.url.trim();
+        if (!/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        card.innerHTML = `
+          <a href="${escapeHtml(url)}" target="_blank" class="card-link">${escapeHtml(link.title)}</a>
+          <div class="actions">
+            <button onclick="editLink(${i})">✏️</button>
+            <button onclick="deleteLink(${i})">🗑️</button>
+          </div>
+        `;
+
+        linksContainer.appendChild(card);
+      });
+    }
+
+    function renderNotes() {
+      notesContainer.innerHTML = '';
+
+      notes.forEach((note, i) => {
+        const firstLine = getFirstLine(note.content);
+        const alarmTime = note.alarmTime ? new Date(note.alarmTime).toLocaleString() : 'No Alarm';
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.setAttribute('draggable', 'true');
+        card.dataset.index = i;
+
+        card.innerHTML = `
+          <div class="card-link">
+            ${escapeHtml(firstLine)}<br/>
+            <small>⏰ ${alarmTime}</small>
+          </div>
+          <div class="actions">
+            <button onclick="editNote(${i})">✏️</button>
+            <button onclick="deleteNote(${i})">🗑️</button>
+          </div>
+        `;
+
+        // Drag Events
+        card.addEventListener('dragstart', (e) => {
+          dragSrcIndex = i;
+          e.dataTransfer.setData('text/plain', '');
+          card.style.opacity = '0.5';
+        });
+
+        card.addEventListener('dragend', () => {
+          card.style.opacity = '1';
+        });
+
+        card.addEventListener('dragover', (e) => e.preventDefault());
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const targetIndex = parseInt(card.dataset.index);
+          if (dragSrcIndex !== null && dragSrcIndex !== targetIndex) {
+            const draggedNote = notes.splice(dragSrcIndex, 1)[0];
+            notes.splice(targetIndex, 0, draggedNote);
+            saveNotes();
+            renderNotes();
+            scheduleAllAlarms();
+          }
+        });
+
+        notesContainer.appendChild(card);
+      });
+    }
+
+    // Forms
+    document.getElementById('linkForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const title = linkTitleInput.value.trim();
+      const url = linkURLInput.value.trim();
+      if (!title || !url) return;
+
+      if (editingLinkIndex !== null) {
+        links[editingLinkIndex] = { title, url };
+        editingLinkIndex = null;
+      } else {
+        links.push({ title, url });
+      }
+      saveLinks();
+      renderLinks();
+      this.reset();
+    });
+
+    document.getElementById('noteForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const content = noteContentInput.value.trim();
+      const alarmTime = alarmTimeInput.value;
+
+      if (!content) return;
+
+      const note = { content };
+      if (alarmTime) note.alarmTime = alarmTime;
+
+      if (editingNoteIndex !== null) {
+        notes[editingNoteIndex] = note;
+        editingNoteIndex = null;
+      } else {
+        notes.push(note);
+      }
+
+      saveNotes();
+      renderNotes();
+      scheduleAllAlarms();
+      this.reset();
+      alarmTimeInput.value = '';
+    });
+
+    // Edit/Delete
+    function editLink(index) {
+      const link = links[index];
+      linkTitleInput.value = link.title;
+      linkURLInput.value = link.url;
+      editingLinkIndex = index;
+    }
+
+    function deleteLink(index) {
+      if (confirm('Delete this link?')) {
+        links.splice(index, 1);
+        saveLinks();
+        renderLinks();
+      }
+    }
+
+    function editNote(index) {
+      const note = notes[index];
+      noteContentInput.value = note.content;
+      alarmTimeInput.value = note.alarmTime || '';
+      editingNoteIndex = index;
+    }
+
+    function deleteNote(index) {
+      if (confirm('Delete this note?')) {
+        notes.splice(index, 1);
+        saveNotes();
+        renderNotes();
+        scheduleAllAlarms();
+      }
+    }
+
+    // Search Filter
+    linkSearchInput.addEventListener('input', renderLinks);
+
+    // Notifications
+    if (Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+
+    function getAlarmTitle(content) {
+      return content.split(/\s+/).slice(0, 4).join(" ") || "Reminder";
+    }
+
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.style.display = "flex";
+      setTimeout(() => {
+        toast.classList.add("show");
+      }, 10);
+    }
+
+    function hideToast() {
+      toast.classList.remove("show");
+      setTimeout(() => {
+        toast.style.display = "none";
+      }, 400);
+    }
+
+    function playAlarmSound() {
+      if (audio) {
+        audio.currentTime = 0;
+        audio.play().catch(e => console.warn("Autoplay blocked:", e));
+      }
+    }
+
+    function showNotification(title, body) {
+      if (Notification.permission === "granted") {
+        new Notification(title, {
+          body: body,
+          icon: "https://cdn-icons-png.flaticon.com/512/1827/1827392.png"
+        });
+      }
+      showToast(`${title} - ${body}`);
+      playAlarmSound();
+    }
+
+    function scheduleAlarm(note, index) {
+      if (!note.alarmTime) return;
+      const alarmDate = new Date(note.alarmTime);
+      const now = new Date();
+      const timeToAlarm = alarmDate - now;
+
+      if (timeToAlarm > 0) {
+        setTimeout(() => {
+          showNotification(getAlarmTitle(note.content), note.content);
+        }, timeToAlarm);
+      }
+    }
+
+    function scheduleAllAlarms() {
+      // Clear any currently playing alarm first
+      audio.pause();
+      audio.currentTime = 0;
+      hideToast();
+
+      notes.forEach((note, i) => scheduleAlarm(note, i));
+    }
+
+    // Init
+    renderLinks();
+    renderNotes();
+    scheduleAllAlarms();
+
+    // Expose globally for buttons in dynamic HTML
+    window.editLink = editLink;
+    window.deleteLink = deleteLink;
+    window.editNote = editNote;
+    window.deleteNote = deleteNote;
+  </script>
+</body>
+</html>
