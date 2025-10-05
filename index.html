@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Excel Card Search Viewer</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #f3f4f6 0%, #e9ebee 100%);
+      background-image:
+        radial-gradient(circle at 0 0, rgba(200, 200, 200, 0.05) 0px, transparent 50px),
+        radial-gradient(circle at 50px 50px, rgba(180, 180, 180, 0.05) 0px, transparent 50px);
+      background-repeat: repeat;
+      background-size: 100px 100px;
+      padding: 10px 10px;
+      color: #333;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h2 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 40px;
+      font-weight: 600;
+      font-size: 2rem;
+      background: linear-gradient(90deg, #4a90e2, #50e3c2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    input[type="file"],
+    input[type="text"] {
+      display: block;
+      margin: 15px auto;
+      padding: 14px 18px;
+      width: 100%;
+      max-width: 500px;
+      font-size: 17px;
+      border-radius: 12px;
+      border: 1.5px solid #ccc;
+      background: #fafafa;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 0 8px rgba(0,0,0,0.03);
+      cursor: pointer;
+      outline-offset: 2px;
+      outline-color: transparent;
+    }
+
+    input[type="file"]:hover,
+    input[type="text"]:hover {
+      border-color: #4a90e2;
+      box-shadow: 0 0 8px #4a90e2aa;
+    }
+
+    input[type="text"]:focus {
+      border-color: #50e3c2;
+      box-shadow: 0 0 12px #50e3c2cc;
+      outline-color: #50e3c2;
+      background: #fff;
+      cursor: text;
+    }
+
+    input[type="file"]:focus {
+      border-color: #4a90e2;
+      box-shadow: 0 0 12px #4a90e2cc;
+      outline-color: #4a90e2;
+    }
+
+    /* Card grid container */
+    .cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 22px;
+      margin-top: 30px;
+    }
+
+    .card {
+      border: 1.5px solid #ddd;
+      border-radius: 16px;
+      padding: 20px 22px;
+      width: 300px;
+      box-shadow: 0 3px 15px rgba(0,0,0,0.07);
+      cursor: pointer;
+      transition:
+        transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+        box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+        border-color 0.3s ease;
+      flex-shrink: 0;
+      user-select: none;
+      background-color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: scale(1.04);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+      border-color: #50e3c2;
+    }
+
+    /* Colored backgrounds for specific roles */
+    .card.custom {
+      background-color: #fff9c4;
+      border-color: #fbc02d;
+    }
+    .card.custom:hover {
+      border-color: #f9a825;
+      box-shadow: 0 8px 28px #f9a82555;
+    }
+
+    .card.manager {
+      background-color: #d0f0c0;
+      border-color: #388e3c;
+    }
+    .card.manager:hover {
+      border-color: #2e7d32;
+      box-shadow: 0 8px 28px #2e7d3255;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #222;
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+      user-select: text;
+    }
+
+    .card-details {
+      margin-top: 10px;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition:
+        max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.35s ease-in-out;
+      user-select: text;
+    }
+
+    .card-details.active {
+      max-height: 400px; /* enough for details */
+      opacity: 1;
+      margin-top: 12px;
+    }
+
+    .detail-row {
+      margin: 7px 0;
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+      color: #444;
+      font-size: 15px;
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .label {
+      font-weight: 600;
+      color: #555;
+      user-select: text;
+    }
+
+    .message {
+      text-align: center;
+      margin-top: 40px;
+      color: #888;
+      width: 100%;
+      font-style: italic;
+      font-size: 1.1rem;
+      user-select: none;
+    }
+
+    @media (max-width: 650px) {
+      .card {
+        width: 100%;
+      }
+    }
+    .logo {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  margin-right: 0.4em;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.1));
+}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2><img src="https://yt3.googleusercontent.com/ytc/AIdro_lRgz_0pYbDLPqVs2ARxpudnmAGdFhO4H0eMxY5Co88uZg=s900-c-k-c0x00ffffff-no-rj" alt="Logo" class="logo" /> JiVS Roles Information</h2>
+
+    <input type="file" id="excelFile" accept=".xlsx, .xls" />
+    <input type="text" id="searchInput" placeholder="Search by Legacy Name or Role or Country "/>
+
+    <div id="cardContainer" class="cards"></div>
+  </div>
+
+  <!-- SheetJS -->
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let excelData = [];
+    let headers = [];
+
+    const cardContainer = document.getElementById('cardContainer');
+    const fileInput = document.getElementById('excelFile');
+    const searchInput = document.getElementById('searchInput');
+
+    // Load from localStorage on load
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('excelData');
+      const savedHeaders = localStorage.getItem('excelHeaders');
+      if (saved && savedHeaders) {
+        try {
+          excelData = JSON.parse(saved);
+          headers = JSON.parse(savedHeaders);
+          showMessage("✅ File restored from last session. Start searching!");
+        } catch (e) {
+          console.error('Failed to parse saved data');
+        }
+      } else {
+        showMessage("📁 Please upload an Excel file to begin.");
+      }
+    });
+
+    fileInput.addEventListener('change', handleFile, false);
+    searchInput.addEventListener('input', handleSearch);
+
+    function handleFile(e) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const raw = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+        headers = raw[0];
+        excelData = raw.slice(1);
+
+        localStorage.setItem('excelData', JSON.stringify(excelData));
+        localStorage.setItem('excelHeaders', JSON.stringify(headers));
+
+        showMessage("✅ File loaded. You can now search.");
+        searchInput.value = '';
+        cardContainer.innerHTML = '';
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    function handleSearch() {
+      const query = searchInput.value.toLowerCase();
+      cardContainer.innerHTML = '';
+
+      if (!query || excelData.length === 0) return;
+
+      const results = excelData.filter(row => {
+        const a = (row[0] || '').toString().toLowerCase();
+        const b = (row[1] || '').toString().toLowerCase();
+        const c = (row[2] || '').toString().toLowerCase();
+        return a.includes(query) || b.includes(query) || c.includes(query);
+      });
+
+      if (results.length === 0) {
+        showMessage("🔍 No matches found.");
+        return;
+      }
+
+      results.forEach(row => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        // Column F is index 5
+        const colFValue = (row[5] || '').toString().toLowerCase();
+
+        if (colFValue === 'custom') {
+          card.classList.add('custom');
+        } else if (colFValue === 'manager') {
+          card.classList.add('manager');
+        }
+
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = row[0] || 'Unnamed Row';
+        card.appendChild(title);
+
+        const details = document.createElement('div');
+        details.className = 'card-details';
+
+        headers.forEach((header, i) => {
+          const detailRow = document.createElement('div');
+          detailRow.className = 'detail-row';
+          detailRow.innerHTML = `<span class="label">${header}:</span> ${row[i] || ''}`;
+          details.appendChild(detailRow);
+        });
+
+        card.appendChild(details);
+        card.addEventListener('click', () => {
+          details.classList.toggle('active');
+        });
+
+        cardContainer.appendChild(card);
+      });
+    }
+
+    function showMessage(msg) {
+      cardContainer.innerHTML = `<div class="message">${msg}</div>`;
+    }
+  </script>
+</body>
+</html>
